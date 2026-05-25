@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>化学分子振动可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .main-container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .canvas-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .canvas-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 30px rgba(0, 212, 255, 0.1);
+        }
+
+        #moleculeCanvas {
+            border-radius: 10px;
+            background: radial-gradient(circle, #0f0f23 0%, #000 100%);
+        }
+
+        .control-panel {
+            width: 350px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-section {
+            margin-bottom: 25px;
+        }
+
+        .panel-section h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            border-bottom: 2px solid #00d4ff;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .slider-group {
+            margin-bottom: 20px;
+        }
+
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .slider-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .value-display {
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .molecule-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .molecule-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+
+        .molecule-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+        }
+
+        .molecule-item .formula {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .molecule-item .params {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .info-box {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+            color: #ccc;
+        }
+
+        .info-box strong {
+            color: #00d4ff;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #aaa;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            color: white;
+            border-color: transparent;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        .checkbox-group input {
+            width: auto;
+        }
+
+        .energy-display {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .energy-display span {
+            color: #00d4ff;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="canvas-section">
+            <div class="header">
+                <h1>🔬 化学分子振动可视化</h1>
+            </div>
+            <div class="canvas-container">
+                <canvas id="moleculeCanvas" width="700" height="600"></canvas>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="panel-section">
+                <h3>📝 输入分子式</h3>
+                <div class="form-group">
+                    <label>分子式 (如: H2O, CO2, CH4)</label>
+                    <input type="text" id="formulaInput" placeholder="例如: H2O">
+                </div>
+                <button class="btn btn-primary" id="visualizeBtn">可视化分子</button>
+                <button class="btn btn-secondary" id="saveBtn">保存配置</button>
+            </div>
+
+            <div class="panel-section">
+                <h3>� 渲染模式</h3>
+                <div class="mode-buttons">
+                    <button class="mode-btn active" data-mode="ballstick">球棍模型</button>
+                    <button class="mode-btn" data-mode="spacefill">空间填充</button>
+                    <button class="mode-btn" data-mode="wireframe">线框模式</button>
+                </div>
+                <div class="checkbox-group">
+                    <label>
+                        <input type="checkbox" id="showLabels" checked>
+                        显示原子标签
+                    </label>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>��️ 振动参数控制</h3>
+                <div class="energy-display">
+                    <strong>分子动能:</strong> <span id="kineticEnergy">0.00</span> a.u.
+                </div>
+                <div class="slider-group">
+                    <label>
+                        <span>温度 (K)</span>
+                        <span class="value-display" id="tempValue">300</span>
+                    </label>
+                    <input type="range" id="tempSlider" min="0" max="1000" value="300" step="10">
+                </div>
+                <div class="slider-group">
+                    <label>
+                        <span>振动幅度</span>
+                        <span class="value-display" id="ampValue">1.0</span>
+                    </label>
+                    <input type="range" id="ampSlider" min="0" max="3.0" value="1.0" step="0.1">
+                </div>
+                <div class="slider-group">
+                    <label>
+                        <span>振动频率</span>
+                        <span class="value-display" id="freqValue">1.0</span>
+                    </label>
+                    <input type="range" id="freqSlider" min="0" max="5.0" value="1.0" step="0.1">
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>💾 已保存的分子</h3>
+                <div class="molecule-list" id="moleculeList">
+                    <div style="text-align: center; color: #888; padding: 20px;">
+                        暂无保存的分子
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>ℹ️ 使用说明</h3>
+                <div class="info-box">
+                    <strong>支持的分子：</strong><br>
+                    H2O, CO2, CH4, NH3, O2, N2, H2<br><br>
+                    <strong>简谐振动模型：</strong><br>
+                    基于弹簧振子模型，原子在平衡位置附近做简谐运动，温度越高振动幅度越大。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="physics-engine.js"></script>
+    <script src="renderer.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
